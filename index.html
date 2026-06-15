@@ -2,445 +2,815 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <meta name="description" content="Chaining Dynamic Human Skills via Motion Matching">
+  <meta name="description" content="VEGA trains navigation Vision-Language-Action models from in-the-wild egocentric video with geometric trajectory supervision.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Perceptive Humanoid Parkour</title>
+  <title>VEGA: Learning Navigation VLAs from Egocentric Video</title>
 
   <link rel="stylesheet" href="./static/css/bulma.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
   <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
   <link rel="stylesheet"
         href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
   <link rel="stylesheet" href="./static/css/index.css">
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
   <script defer src="./static/js/fontawesome.all.min.js"></script>
-  <script src="./static/js/bulma-carousel.min.js"></script>
-  <script src="./static/js/bulma-slider.min.js"></script>
-  <script src="./static/js/index.js"></script>
-  <script>
-    (function () {
-      const isMobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 900;
-      if (isMobile && !window.location.pathname.endsWith("/index-mobile.html")) {
-        window.location.replace("./index-mobile.html");
+
+  <style>
+    :root {
+      --ink: #101820;
+      --muted: #59636f;
+      --paper: #fbfcfa;
+      --soft: #eef4f0;
+      --line: #d8e2dc;
+      --green: #2f7d5c;
+      --orange: #e07a2f;
+      --blue: #356ca5;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .vega-hero {
+      min-height: 88vh;
+      position: relative;
+      overflow: hidden;
+      background-image:
+        linear-gradient(90deg, rgba(16, 24, 32, 0.84), rgba(16, 24, 32, 0.50), rgba(16, 24, 32, 0.20)),
+        url("./static/images/vega/all_scenes.png");
+      background-position: center;
+      background-size: cover;
+      color: #fff;
+      display: flex;
+      align-items: center;
+    }
+
+    .vega-hero::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 140px;
+      background: linear-gradient(180deg, rgba(251, 252, 250, 0), var(--paper));
+      pointer-events: none;
+    }
+
+    .vega-hero-body {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding: 5rem 1.5rem 8rem;
+    }
+
+    .project-kicker {
+      color: #d7efe4;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+    }
+
+    .project-title {
+      color: #fff;
+      font-size: clamp(3.2rem, 8vw, 7.4rem);
+      font-weight: 800;
+      letter-spacing: 0;
+      line-height: 0.92;
+      margin-bottom: 1.25rem;
+      text-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .project-subtitle {
+      color: #fff;
+      font-size: clamp(1.35rem, 3.1vw, 2.8rem);
+      font-weight: 600;
+      line-height: 1.12;
+      max-width: 1060px;
+      text-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-summary {
+      color: #edf7f1;
+      font-size: 1.2rem;
+      line-height: 1.55;
+      max-width: 760px;
+      margin-top: 1.5rem;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 1.6rem;
+    }
+
+    .hero-pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 999px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 0.55rem 0.85rem;
+      backdrop-filter: blur(8px);
+    }
+
+    .section {
+      padding: 4.5rem 1.5rem;
+    }
+
+    .section-tight {
+      padding-top: 2.5rem;
+    }
+
+    .section-eyebrow {
+      color: var(--green);
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0;
+      margin-bottom: 0.55rem;
+      text-transform: uppercase;
+    }
+
+    .section-title {
+      color: var(--ink);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 800;
+      letter-spacing: 0;
+      line-height: 1.08;
+      margin-bottom: 1rem;
+    }
+
+    .section-lead {
+      color: var(--muted);
+      font-size: 1.12rem;
+      line-height: 1.65;
+      max-width: 900px;
+    }
+
+    .stats-grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: -4.5rem;
+      position: relative;
+      z-index: 3;
+    }
+
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(16, 24, 32, 0.10);
+      padding: 1.25rem;
+    }
+
+    .stat-value {
+      color: var(--orange);
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.35;
+    }
+
+    .feature-grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: 2rem;
+    }
+
+    .feature-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1.25rem;
+    }
+
+    .feature-index {
+      color: var(--blue);
+      font-size: 0.86rem;
+      font-weight: 800;
+      margin-bottom: 0.55rem;
+      text-transform: uppercase;
+    }
+
+    .feature-card h3 {
+      color: var(--ink);
+      font-size: 1.12rem;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 0.55rem;
+    }
+
+    .feature-card p {
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .media-frame {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(16, 24, 32, 0.08);
+      margin-top: 2rem;
+      overflow: hidden;
+    }
+
+    .media-frame img,
+    .media-frame video {
+      display: block;
+      height: auto;
+      width: 100%;
+    }
+
+    .media-caption {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.55;
+      padding: 1rem 1.15rem 1.15rem;
+    }
+
+    .two-column {
+      display: grid;
+      gap: 2rem;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      align-items: start;
+    }
+
+    .soft-band {
+      background: var(--soft);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .callout-list {
+      display: grid;
+      gap: 0.9rem;
+      margin-top: 1.5rem;
+    }
+
+    .callout {
+      background: #fff;
+      border-left: 4px solid var(--green);
+      border-radius: 6px;
+      padding: 1rem 1.1rem;
+    }
+
+    .callout strong {
+      color: var(--ink);
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    .callout span {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .table-wrap {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-top: 1.5rem;
+      overflow-x: auto;
+    }
+
+    .vega-table {
+      width: 100%;
+      min-width: 680px;
+    }
+
+    .vega-table th,
+    .vega-table td {
+      border-bottom: 1px solid #e8eeea;
+      padding: 0.75rem 0.85rem;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .vega-table th {
+      background: #f4f8f5;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .vega-table td {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .vega-table td:first-child,
+    .vega-table th:first-child {
+      text-align: left;
+    }
+
+    .vega-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .vega-row {
+      color: var(--green) !important;
+      font-weight: 800;
+    }
+
+    .release-note {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-top: 1.5rem;
+      padding: 1.2rem 1.35rem;
+    }
+
+    .publication-links {
+      margin-top: 1.5rem;
+    }
+
+    .button.is-vega {
+      background: var(--ink);
+      border: 0;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .button.is-vega:hover {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .abstract-text {
+      color: #2b333b;
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+
+    .footer {
+      background: #fff;
+      border-top: 1px solid var(--line);
+      padding: 2rem 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+      .stats-grid,
+      .feature-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-    })();
-  </script>
+
+      .two-column {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .vega-hero {
+        min-height: 78vh;
+      }
+
+      .vega-hero-body {
+        padding: 4rem 1rem 7rem;
+      }
+
+      .stats-grid,
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section {
+        padding: 3.25rem 1rem;
+      }
+
+      .stat-value {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
 </head>
 
 <body>
-  <section class="hero is-link is-fullheight video" style="overflow: hidden; position:relative;">
-    <div class="hero-video" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 101%; height: 101%;">
-      <video playsinline autoplay muted loop style="width: 100%; height: 100%; object-fit: cover;">
-        <source src=" ./static/videos/teaser.mp4" type="video/mp4">
-      </video>
-    </div>
-    <!-- <div class="hero-video is-hidden-tablet is-inline-block-mobile"
-      style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 101%; height: 101%;">
-      <video playsinline autoplay muted loop style="width: 100%; height: 100%; object-fit: cover;">
-        <source src=" ./static/videos/cat_2.mp4" type="video/mp4">
-      </video>
-    </div>
-    <div class="overlay"></div> -->
-    
-    <!-- <div style="position: absolute; bottom: 20px; right: 20px; color: white; padding: 10px 15px; border-radius: 8px; font-size: 0.9rem; max-width: 380px; z-index: 10; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);">
-      <div style="margin-bottom: 5px;"><sup>*</sup> Equal contribution.</div>
-      <div><sup>†</sup> Amazon FAR team co-lead. </div>
-    </div> -->
-    
-    <div style="position: absolute; bottom: 20px; left: 20px; color: white; padding: 10px 15px; border-radius: 8px; font-size: 1.2rem; z-index: 10; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);">
-      <div style="margin-bottom: 5px;">Obstacles placed at random distances.</div>
-      <div>Onboard <u>depth</u> sensing. Real-time adaptation.</div>
-    </div>
-  
-  <div class="hero-body">
-    <div class="container has-text-centered">
-      <h1 class="title is-1 publication-title is-size-1-mobile" style="font-size: 5rem; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);">
-        Perceptive Humanoid Parkour
-      </h1>
-      <h1 class="subtitle is-1 publication-title is-size-4-mobile" style="font-size: 3.5rem; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);">
-        Chaining Dynamic Human Skills via Motion Matching
-      </h1>
-      <!-- <p style="font-size: 1.5rem; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);">
-        <a target="_blank" href="https://zhenwu061.github.io/">Zhen Wu<sup>*</sup></a><sup>1</sup>, 
-        <a target="_blank" href="https://scholar.google.com/citations?user=G-x_szsAAAAJ&hl=en">Xiaoyu Huang<sup>*</sup></a><sup>1,2</sup>,
-        <a target="_blank" href="https://lujieyang.github.io/">Lujie Yang<sup>*</sup></a><sup>1</sup>,
-        <a target="_blank" href="https://yuanhangz.com/">Yuanhang Zhang<sup>1,3</sup></a>,
-        <a target="_blank" href="https://hybrid-robotics.berkeley.edu/koushil/">Koushil Sreenath<sup>1,2</sup></a>,
-        <a target="_blank" href="https://www.linkedin.com/in/peter-xi-chen/">Peter Chen<sup>1</sup></a>,
-        <br>
-        <a target="_blank" href="https://people.eecs.berkeley.edu/~pabbeel/">Pieter Abbeel<sup>†</sup></a><sup>1,2</sup>,
-        <a target="_blank" href="http://rockyduan.com/">Rocky Duan<sup>†</sup></a><sup>1</sup>,
-        <a target="_blank" href="https://people.eecs.berkeley.edu/~kanazawa/">Angjoo Kanazawa<sup>†</sup></a><sup>1,2</sup>,
-        <a target="_blank" href="https://sferrazza.cc/">Carmelo Sferrazza<sup>†</sup></a><sup>1</sup>,
-        <a target="_blank" href="https://www.gshi.me/">Guanya Shi<sup>†</sup></a><sup>1,3</sup>,
-        <a target="_blank" href="https://tml.stanford.edu/people/karen-liu">C. Karen Liu<sup>†</sup></a><sup>1,4</sup>,
-      </p>
-      <p class="is-size-5 publication-authors">
-        <sup>1</sup>Amazon FAR (Frontier AI & Robotics),
-        <sup>2</sup>UC Berkeley,
-        <sup>3</sup>CMU,
-        <sup>4</sup>Stanford University,
-      </p> -->
-    </div>
-  </div>
-</section>
-
-  <section class="hero">
-    <div class="hero-body">
-      <div class="container is-fullhd">
-        <div class="columns is-centered">
-          <div class="column has-text-centered">
-            <!-- <h1 class="title is-1 publication-title">Perceptive Humanoid Parkour</h1>
-            <h2 class="subtitle is-2 publication-title">Chaining Dynamic Human Skills via Motion Matching</h2> -->
-            <div class="is-size-5 publication-authors">
-              <span class="author-block">
-                <a target="_blank" href="https://zhenwu061.github.io/">Zhen Wu<sup>*</sup></a><sup>1</sup>,
-              </span>
-              <span class="author-block">
-                <a target="_blank" href="https://scholar.google.com/citations?user=G-x_szsAAAAJ&hl=en">Xiaoyu Huang<sup>*</sup></a><sup>1,2</sup>,
-              </span>
-              <span class="author-block">
-                <a target="_blank" href="https://lujieyang.github.io/">Lujie Yang<sup>*</sup></a><sup>1</sup>,
-              </span>
-              <span class="author-block">
-                <a target="_blank" href="https://yuanhangz.com/">Yuanhang Zhang</a><sup>1,3</sup>,
-              </span>
-              <span class="author-block">
-                <a target="_blank" href="https://www.linkedin.com/in/peter-xi-chen/">Xi Chen</a><sup>1</sup>,
-              </span>
-
-              <br>
-              <span class="author-block">
-                <a target="_blank" href="https://people.eecs.berkeley.edu/~pabbeel/">Pieter Abbeel<sup>†</sup></a><sup>1,2</sup>,
-              </span>
-              <span class="author-block">
-                <a target="_blank" href="http://rockyduan.com/">Rocky Duan<sup>†</sup></a><sup>1</sup>,
-              </span>
-              <span class="author-block">
-                <a target="_blank" href="https://people.eecs.berkeley.edu/~kanazawa/">Angjoo Kanazawa<sup>†</sup></a><sup>1,2</sup>,
-              </span>
-              <span class="author-block">
-                <a target="_blank" href="https://sferrazza.cc/">Carmelo Sferrazza<sup>†</sup></a><sup>1</sup>,
-              </span>
-              <span class="author-block">
-                <a target="_blank" href="https://www.gshi.me/">Guanya Shi<sup>†</sup></a><sup>1,3</sup>
-              </span>
-              <span class="author-block">
-                <a target="_blank" href="https://tml.stanford.edu/people/karen-liu">C. Karen Liu<sup>†</sup></a><sup>1,4</sup>
-              </span>
-            </div>
-
-            <div class="is-size-5 publication-authors">
-              <span class="author-block"><sup>1</sup>Amazon FAR (Frontier AI & Robotics),</span>
-              <span class="author-block"><sup>2</sup>UC Berkeley,</span>
-              <span class="author-block"><sup>3</sup>CMU,</span>
-              <span class="author-block"><sup>4</sup>Stanford University</span>
-            </div>
-
-            <div class="is-size-6" style="margin-top: 0.5rem; font-style: italic;">
-              <sup>*</sup> Equal contribution. <sup>†</sup> Amazon FAR team co-lead.
-            </div>
-            <h3 class="title is-4 conference-authors" style="margin-top: 1.5rem;"><span style="color: firebrick;">RSS 2026</span></a></h3>
-
-            <div class="column has-text-centered">
-              <div class="publication-links">
-                <!-- Arxiv Link. -->
-                <span class="link-block">
-                  <a target="_blank" href="https://arxiv.org/abs/2602.15827"
-                     class="external-link button is-normal is-rounded is-dark">
-                    <span class="icon">
-                        <i class="ai ai-arxiv"></i>
-                    </span>
-                    <span>arXiv</span>
-                  </a>
-                </span>
-                <!-- PDF Link. -->
-                <span class="link-block">
-                  <a target="_blank" href="./static/images/paper.pdf"
-                     class="external-link button is-normal is-rounded is-dark">
-                    <span class="icon">
-                        <i class="fas fa-file-pdf"></i>
-                    </span>
-                      <span>Paper</span>
-                    </a>
-                </span>
-
-              <!-- Video Link. -->
-              <span class="link-block">
-                <a target="_blank" href="https://youtu.be/IjeBnbm9sto"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fab fa-youtube"></i>
-                  </span>
-                  <span>Video</span>
-                </a>
-              </span>
-
-
-              <!-- Code Link. -->
-              <span class="link-block">
-                <a
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fab fa-github"></i>
-                  </span>
-                  <span>Code (Coming Soon)</span>
-                  </a>
-              </span>
-              <span class="link-block is-hidden-mobile" style="position: relative;">
-                <details style="display: inline-block; vertical-align: middle; margin-top: 5px;">
-                  <summary class="external-link button is-normal is-rounded is-light" style="list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; height: 2.6em; padding: 0 1.1em; box-sizing: border-box; background: #ffffff; border: 1px solid #e5e7eb; color: #363636;">
-                    <span class="icon">
-                      <i class="fas fa-home"></i>
-                    </span>
-                    <span>Related Research</span>
-                    <span class="icon">
-                      <i class="fas fa-chevron-down"></i>
-                    </span>
-                  </summary>
-                  <div style="position: absolute; right: 0; margin-top: 1.0rem; padding: 0.4rem 0.6rem; background: #ffffff; border-radius: 10px; border: 1px solid #e5e7eb; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12); text-align: left; min-width: 200px; z-index: 20;">
-                    <a href="https://omniretarget.github.io/" style="display: block; color: #4a4a4a; font-weight: 600; padding: 0.35rem 0.25rem;">OmniRetarget</a>
-                  </div>
-                </details>
-              </span>
-              </div>
-            </div>
-          </div>
+  <section class="vega-hero">
+    <div class="vega-hero-body">
+      <div class="container is-max-widescreen">
+        <div class="project-kicker">Vision-language navigation from egocentric video</div>
+        <h1 class="project-title">VEGA</h1>
+        <h2 class="project-subtitle">
+          Learning Navigation VLAs from In-the-Wild Egocentric Video with Geometric Trajectory Supervision
+        </h2>
+        <p class="hero-summary">
+          VEGA turns unlabeled first-person navigation videos into multimodal, obstacle-aware trajectory supervision for
+          goal-conditioned mobile robot navigation.
+        </p>
+        <div class="hero-pills">
+          <span class="hero-pill">Action-free video supervision</span>
+          <span class="hero-pill">Text, image, and waypoint goals</span>
+          <span class="hero-pill">Geometry only during training</span>
+          <span class="hero-pill">Real-world robot validation</span>
         </div>
       </div>
     </div>
   </section>
 
-<!-- <section class="section" style="padding-top: 0rem; padding-bottom: 0rem;">
-  <div class="container">
-    <div class="columns is-centered">
-      <div class="column is-6 has-text-centered">
-        <video autoplay muted loop playsinline controls preload="metadata" style="width: 100%; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);">
-          <source src="./static/videos/cat_2.mp4" type="video/mp4">
-        </video>
+  <section class="section section-tight">
+    <div class="container is-max-widescreen">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value">250k</div>
+          <div class="stat-label">VEGA-Bench scenes for evaluating navigation VLAs.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">5M</div>
+          <div class="stat-label">Approximate multimodal navigation goals paired with scene geometry.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">33.0%</div>
+          <div class="stat-label">Collision reduction over the strongest VEGA-Bench baseline.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">17.9%</div>
+          <div class="stat-label">Obstacle-clearance improvement over the strongest VEGA-Bench baseline.</div>
+        </div>
       </div>
-      <div class="column is-6 has-text-centered">
-        <video autoplay muted loop playsinline controls preload="metadata" style="width: 100%; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);">
-          <source src="./static/videos/wallflip.mp4" type="video/mp4">
-        </video>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container is-max-widescreen">
+      <div class="two-column">
+        <div>
+          <div class="section-eyebrow">Project Video</div>
+          <h2 class="section-title">Supplementary Video</h2>
+          <p class="section-lead">
+            The supplementary video contains the project overview and qualitative robot navigation results.
+          </p>
+          <div class="publication-links">
+            <span class="link-block">
+              <a href="./static/videos/VEGA_web.mp4" class="external-link button is-normal is-rounded is-vega">
+                <span class="icon"><i class="fas fa-play"></i></span>
+                <span>Open Video</span>
+              </a>
+            </span>
+          </div>
+          <div class="release-note">
+            Release links will be added at publication.
+          </div>
+        </div>
+        <div class="media-frame" style="margin-top: 0;">
+          <video controls preload="metadata" poster="./static/images/vega/all_scenes.png">
+            <source src="./static/videos/VEGA_web.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+          <p class="media-caption">
+            Supplementary project video with overview, benchmark details, and qualitative robot navigation results.
+          </p>
+        </div>
       </div>
     </div>
-    <div class="has-text-centered">
-      <p class="is-size-6 flagship-caption" style="margin-top: 1.5rem; margin-bottom: 0.5rem;"><b>All robot videos are real-time, with a depth-based policy autonomously selecting and executing parkour skills using onboard perception.</b></p>
+  </section>
 
-    </div>
-  </div>
-</section> -->
+  <section class="section soft-band">
+    <div class="container is-max-widescreen">
+      <div class="section-eyebrow">Core Idea</div>
+      <h2 class="section-title">Use geometry as a training-time teacher for navigation VLAs.</h2>
+      <p class="section-lead">
+        Internet-scale egocentric videos capture cluttered scenes, close-range obstacles, and natural motion through real
+        spaces, but they do not provide robot-frame actions or explicit goal-conditioned paths. VEGA reconstructs local
+        geometry, samples navigation goals, generates obstacle-aware trajectories, and distills that behavior into a
+        vision-based flow-matching policy.
+      </p>
 
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-index">Step 1</div>
+          <h3>Recover local geometry</h3>
+          <p>Sample frames from egocentric videos, estimate monocular 3D structure, align the ground plane, and construct visibility-aware BEV maps.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-index">Step 2</div>
+          <h3>Anchor multimodal goals</h3>
+          <p>Extract text labels, image-region goals, and robot-frame waypoint goals from scene content and traversable free space.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-index">Step 3</div>
+          <h3>Generate trajectories</h3>
+          <p>Use ESDF-based MPPI planning to create goal-directed waypoint trajectories that preserve obstacle clearance and avoid unknown space.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-index">Step 4</div>
+          <h3>Train the VLA</h3>
+          <p>Supervise a flow-matching navigation policy that predicts local waypoint chunks from RGB observations and a goal at inference time.</p>
+        </div>
+      </div>
 
-<!-- Interactive MuJoCo Demo -->
-<section class="section interactive-demo-section">
-  <div class="container">
-    <h2 class="title is-2" style="text-align: center; margin-bottom: 2rem;">Interactive Demo</h2>
-    <p class="has-text-centered" style="font-size: 1.2rem; margin-bottom: 1rem; color: #666;">
-      Explore the PHP policy in a real-time MuJoCo simulation running fully in your browser.
-    </p>
-    <p class="has-text-centered" style="font-size: 1.0rem; margin-bottom: 2rem; color: #666;">
-      The demo may take a few seconds to load as models and assets are streamed.
-    </p>
-    <div class="has-text-centered" style="margin-bottom: 2rem;">
-      <a class="button is-link is-rounded" href="./demo.html">Open the interactive demo page</a>
-    </div>
-    <div class="has-text-centered" style="margin-bottom: 1.5rem;">
-      <div style="max-width: 900px; margin: 0 auto; background: linear-gradient(135deg, #fff9e6 0%, #fff3cd 100%); border: 2px solid #e6c84c; border-radius: 12px; padding: 1rem 1.25rem; box-shadow: 0 2px 8px rgba(230, 200, 76, 0.25);">
-        <p style="font-size: 1rem; line-height: 1.7; color: #333; margin: 0;">
-          <strong style="font-size: 1.05rem; color: #8b6914;">💡 Tips:</strong>
-          <br>1️⃣ To climb an obstacle: first align and run toward it, then keep holding <kbd style="background: #fff; padding: 0.15rem 0.4rem; border-radius: 4px; font-weight: bold; border: 1px solid #e6c84c;">W</kbd> during approach, climbing, on top, and descent, until you’re back on the ground.
-          <br>2️⃣ When running, tap <kbd style="background: #fff; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid #ddd;">A</kbd> / <kbd style="background: #fff; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid #ddd;">D</kbd> to align with the next obstacle, or press <kbd style="background: #fff; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid #ddd;">Y</kbd> to switch between low and high speed and find your rhythm!
-          <br>3️⃣ If the robot fails or drifts off course, hit the Reload button or press <kbd style="background: #fff; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid #ddd;">BACKSPACE</kbd> to restart a new run.
+      <div class="media-frame">
+        <img src="./static/images/vega/pipeline.png" alt="VEGA data generation pipeline">
+        <p class="media-caption">
+          VEGA processes egocentric video into sampled frames, recovered geometry, multimodal goals, ESDF maps, and
+          obstacle-aware trajectory distributions for policy supervision.
         </p>
       </div>
     </div>
+  </section>
 
-    <div class="columns is-centered">
-      <div class="column is-10">
-        <div class="demo-display-container" style="box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); border-radius: 10px; overflow: hidden; position: relative;">
-          <iframe
-            src="./mujoco_wasm/dist-desktop/index.html"
-            loading="lazy"
-            style="width: 100%; height: 600px; border: none;"
-            title="PHP MuJoCo Web Demo">
-            Your browser does not support iframes.
-          </iframe>
-          <div style="position: absolute; left: 50%; top: 6px; transform: translateX(-50%); width: calc(100% - 32px); max-width: 1100px; background: rgba(255, 243, 205, 0.96); padding: 0.65rem 1rem; border-radius: 999px; border: 1px solid #e6c84c; box-shadow: 0 6px 18px rgba(230, 200, 76, 0.28);">
-            <div style="font-size: 1.15rem; line-height: 1.45; color: #0f172a; text-align: center; white-space: normal;">
-              💡 <strong>Keep holding <kbd style="background: #fff9e6; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: bold; border: 1px solid #e6c84c;">W</kbd> during approach, climbing, on top, and descent, until you’re back on the ground!</strong>            </div>
-          </div>
-          <div style="position: absolute; right: 16px; bottom: 16px; background: rgba(255, 255, 255, 0.92); padding: 1rem 1.25rem; border-radius: 10px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14); max-width: 380px;">
-            <h3 class="title is-5" style="margin-bottom: 0.6rem; color: #333;">🎮 How to Play</h3>
-            <div style="font-size: 0.9rem; line-height: 1.5; color: #444;">
-              <div style="font-weight: 700; margin-bottom: 0.5rem;">Controls</div>
-              <div style="display: grid; grid-template-columns: auto 1fr; gap: 0.45rem 0.8rem; align-items: center;">
-                <kbd style="background: #f0f0f0; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: bold; justify-self: start;">W</kbd>
-                <span>Move forward</span>
-                <kbd style="background: #f0f0f0; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: bold; justify-self: start;">A</kbd>
-                <span>Turn left</span>
-                <kbd style="background: #f0f0f0; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: bold; justify-self: start;">D</kbd>
-                <span>Turn right</span>
-                <kbd style="background: #f0f0f0; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: bold; justify-self: start;">Climb</kbd>
-                <span>Autonomous when pressing <kbd style="background: #f0f0f0; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: bold; justify-self: start;">W</kbd></span>
-                <kbd style="background: #f0f0f0; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: bold; justify-self: start;">Y</kbd>
-                <span>Toggle speed mode</span>
-                <kbd style="background: #f0f0f0; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: bold; justify-self: start;">SPACE</kbd>
-                <span>Pause</span>
-                <kbd style="background: #f0f0f0; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: bold; justify-self: start;">BACKSPACE</kbd>
-                <span>Reset run</span>
-              </div>
+  <section class="section">
+    <div class="container is-max-widescreen">
+      <div class="two-column">
+        <div>
+          <div class="section-eyebrow">Model</div>
+          <h2 class="section-title">A multimodal goal-conditioned waypoint policy.</h2>
+          <p class="section-lead">
+            VEGA adapts a pretrained VLA backbone for navigation by adding trainable waypoint-specific components while
+            keeping the visual-language backbone frozen. Text goals, image-region goals, and metric waypoint goals share
+            a unified conditioning interface.
+          </p>
+          <div class="callout-list">
+            <div class="callout">
+              <strong>Frozen semantic backbone</strong>
+              <span>Pretrained vision-language representations provide visual and language grounding for navigation goals.</span>
+            </div>
+            <div class="callout">
+              <strong>Trainable waypoint encoder and action expert</strong>
+              <span>Navigation-specific modules generate continuous local waypoint trajectories through flow matching.</span>
+            </div>
+            <div class="callout">
+              <strong>Geometry-free deployment</strong>
+              <span>Depth estimation, ESDF construction, and MPPI planning are used for dataset generation, not runtime inference.</span>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-    <h2 class="title is-2" style="text-align: center;">PHP enables highly agile parkour</h2>
-    <!-- Desktop Grid Layout -->
-    <div class="simulation-grid desktop-grid">
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/cat_dash.mp4"></video>
-        <p class="simulation-label">Cat Vault + Dash Vault</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/speed_vault.mov"></video>
-        <p class="simulation-label">Speed Vault</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/134.mp4"></video>
-        <p class="simulation-label">1.25m Wall Climbing + Roll</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/roll.mp4"></video>
-        <p class="simulation-label">Rolling Down from 1.25m Wall</p>
-      </div>
-      <!-- <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/climb_1.mp4"></video>
-        <p class="simulation-label">Platform Climbing 2</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/climb_3.mp4"></video>
-        <p class="simulation-label">Platform Climbing 3</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/climb_2.mp4"></video>
-        <p class="simulation-label">Platform Climbing 4</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/climb_5.mp4"></video>
-        <p class="simulation-label">Platform Climbing and Sitting</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/step.mp4"></video>
-        <p class="simulation-label">Stepping</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/crawl_1.mp4"></video>
-        <p class="simulation-label">Crawling 1</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/crawl_2.mp4"></video>
-        <p class="simulation-label">Crawling 2</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/crawl_3.mp4"></video>
-        <p class="simulation-label">Crawling 3</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/crawl_4.mp4"></video>
-        <p class="simulation-label">Crawling 4</p>
-      </div> -->
-    </div>
-
-    <!-- Mobile Carousel Layout -->
-    <div id="results-carousel-mobile-2" class="carousel results-carousel mobile-carousel">
-      <div class="column is-full-width is-centered has-text-centered">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/cat_dash.mp4" style="border: 1px solid #bbb; border-radius: 10px; margin: 1.0%;"></video>
-      </div>
-      <div class="column is-full-width is-centered has-text-centered">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/speed_vault.mov" style="border: 1px solid #bbb; border-radius: 10px; margin: 1.0%;"></video>
-      </div>
-      <div class="column is-full-width is-centered has-text-centered">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/134.mp4" style="border: 1px solid #bbb; border-radius: 10px; margin: 1.0%;"></video>
-      </div>
-      <div class="column is-full-width is-centered has-text-centered">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/roll.mp4" style="border: 1px solid #bbb; border-radius: 10px; margin: 1.0%;"></video>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-    <h2 class="title is-2" style="text-align: center;">PHP enables long-horizon skill chaining</h2>
-    <!-- Desktop Grid Layout -->
-    <div class="simulation-grid desktop-grid">
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/obstacle_displacement.mp4"></video>
-        <p class="simulation-label">Adaptive to Real-Time Obstacle Displacement</p>
-      </div>
-
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" loading="lazy" src="./static/videos/step_climb_3.mp4"></video>
-        <p class="simulation-label">0.76m Obstacle Climbing + Stepping</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" loading="lazy" src="./static/videos/multi_good.mp4"></video>
-        <p class="simulation-label">0.58m Obstacle Climbing + Stepping</p>
-      </div>
-      <div class="simulation-item">
-        <video controls loop muted playsinline autoplay preload="metadata" loading="lazy" src="./static/videos/continuous_step.mp4"></video>
-        <p class="simulation-label">Continuous Stepping</p>
-      </div>
-    </div>
-
-    <!-- Mobile Carousel Layout -->
-    <div id="results-carousel-mobile" class="carousel results-carousel mobile-carousel">
-      <div class="column is-full-width is-centered has-text-centered">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/obstacle_displacement.mp4" style="border: 1px solid #bbb; border-radius: 10px; margin: 1.0%;"></video>
-      </div>
-      <div class="column is-full-width is-centered has-text-centered">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/step_climb_3.mp4" style="border: 1px solid #bbb; border-radius: 10px; margin: 1.0%;"></video>
-      </div>
-      <div class="column is-full-width is-centered has-text-centered">
-        <video controls loop muted playsinline autoplay preload="metadata" loading="lazy" src="./static/videos/multi_good.mp4" style="border: 1px solid #bbb; border-radius: 10px; margin: 1.0%;"></video>
-      </div>
-      <div class="column is-full-width is-centered has-text-centered">
-        <video controls loop muted playsinline autoplay preload="metadata" src="./static/videos/continuous_step.mp4" style="border: 1px solid #bbb; border-radius: 10px; margin: 1.0%;"></video>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-        <h2 class="title is-2" style="text-align: center;">Abstract</h2>
-        <div class="content has-text-justified">
-          <p class="abstract-text" style="font-size: 0.95rem; line-height: 1.5;">
-            While recent advances in humanoid locomotion have achieved stable walking on varied terrains, capturing the agility and adaptivity of highly dynamic human motions remains an open challenge. In particular, agile parkour in complex environments demands not only low-level robustness, but also human-like motion expressiveness, long-horizon skill composition, and perception-driven decision-making. In this paper, we present Perceptive Humanoid Parkour (PHP), a modular framework that enables humanoid robots to autonomously perform long-horizon, vision-based parkour across challenging obstacle courses. Our approach first leverages motion matching, formulated as nearest-neighbor search in a feature space, to compose retargeted atomic human skills into long-horizon kinematic trajectories. This framework enables the flexible composition and smooth transition of complex skill chains while preserving the elegance and fluidity of dynamic human motions. Next, we train motion-tracking reinforcement learning (RL) expert policies for these composed motions, and distill them into a single depth-based, multi-skill student policy, using a combination of DAgger and RL. Crucially, the combination of perception and skill composition enables autonomous, context-aware decision-making: using only onboard depth sensing and a discrete 2D velocity command, the robot selects and executes whether to step over, climb onto, vault or roll off obstacles of varying geometries and heights. We validate our framework with extensive real-world experiments on a Unitree G1 humanoid robot, demonstrating highly dynamic parkour skills such as climbing tall obstacles up to 1.25m (96% robot height), as well as long-horizon multi-obstacle traversal with closed-loop adaptation to real-time obstacle perturbations.
-           
+        <div class="media-frame" style="margin-top: 0;">
+          <img src="./static/images/vega/vega_arch.png" alt="VEGA multimodal goal-conditioned VLA architecture">
+          <p class="media-caption">
+            VEGA conditions a pretrained VLA on the current egocentric image and text, image-region, or waypoint goals,
+            then predicts a short-horizon local waypoint trajectory.
           </p>
         </div>
-        <div style="text-align: center;">
-          <img src="./static/images/fig2_method.png" class="interpolation-image" style="width: 75%; height: auto;"/>
-        </div>
-  </div>
-</section>
-
-<footer class="footer">
-  <div class="container">
-    <div class="content has-text-centered">
-      <p>Page template borrowed from <a href="https://nerfies.github.io/"><span class="dnerf">Nerfies</span></a>, <a href="https://omniretarget.github.io/">OmniRetarget</a>, <a href="https://beyondmimic.github.io/">BeyondMimic</a>.</p>
+      </div>
     </div>
-  </div>
-</footer>
+  </section>
 
+  <section class="section soft-band">
+    <div class="container is-max-widescreen">
+      <div class="section-eyebrow">Evaluation</div>
+      <h2 class="section-title">VEGA-Bench measures goal progress, collisions, and obstacle clearance.</h2>
+      <p class="section-lead">
+        VEGA-Bench contains held-out scenes with text, image, and waypoint goals. Predicted trajectories are evaluated
+        against reconstructed scene geometry to measure whether the policy is both goal-directed and geometrically safe.
+      </p>
+
+      <div class="table-wrap">
+        <table class="vega-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Goal Progress</th>
+              <th>Collision %</th>
+              <th>Clearance</th>
+              <th>Text Goals</th>
+              <th>Image Goals</th>
+              <th>Waypoint Goals</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>OmniVLA</td>
+              <td>0.35</td>
+              <td>6.75</td>
+              <td>2.35</td>
+              <td>0.8</td>
+              <td>0.2</td>
+              <td>0.6</td>
+            </tr>
+            <tr>
+              <td>&pi;<sub>0.5</sub></td>
+              <td>0.29</td>
+              <td>9.20</td>
+              <td>1.94</td>
+              <td>0.8</td>
+              <td>N/A</td>
+              <td>N/A</td>
+            </tr>
+            <tr>
+              <td>NaVILA</td>
+              <td>0.26</td>
+              <td>7.40</td>
+              <td>2.18</td>
+              <td>0.6</td>
+              <td>N/A</td>
+              <td>N/A</td>
+            </tr>
+            <tr>
+              <td class="vega-row">VEGA</td>
+              <td class="vega-row">0.31</td>
+              <td class="vega-row">4.52</td>
+              <td class="vega-row">2.77</td>
+              <td class="vega-row">1.0</td>
+              <td class="vega-row">1.0</td>
+              <td class="vega-row">0.8</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="media-caption">
+        VEGA-Bench results from the paper source. Lower collision percentage is better; higher goal progress, clearance,
+        and goal-reaching scores are better.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container is-max-widescreen">
+      <div class="section-eyebrow">Real-World Validation</div>
+      <h2 class="section-title">Obstacle-aware navigation on a physical robot.</h2>
+      <p class="section-lead">
+        VEGA is evaluated on a Ghost Robotics Vision 60 quadruped in cluttered indoor and outdoor environments with
+        static and dynamic obstacles. The policy produces goal-directed trajectories that avoid obstacles more reliably
+        than navigation VLA baselines.
+      </p>
+
+      <div class="media-frame">
+        <img src="./static/images/vega/vega_comps.png" alt="Real-world navigation comparison between VEGA and baseline VLAs">
+        <p class="media-caption">
+          Qualitative comparison across three real-world navigation scenarios. The yellow star marks the goal, check
+          marks indicate successful navigation, and crosses indicate collisions or failed trajectories.
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="vega-table">
+          <thead>
+            <tr>
+              <th rowspan="2">Method</th>
+              <th colspan="3">Scenario 1</th>
+              <th colspan="3">Scenario 2</th>
+              <th colspan="3">Scenario 3</th>
+            </tr>
+            <tr>
+              <th>Succ.</th>
+              <th>Coll.</th>
+              <th>Cl.</th>
+              <th>Succ.</th>
+              <th>Coll.</th>
+              <th>Cl.</th>
+              <th>Succ.</th>
+              <th>Coll.</th>
+              <th>Cl.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>OmniVLA</td>
+              <td>0.4</td>
+              <td>1.0</td>
+              <td>N/A</td>
+              <td>0.0</td>
+              <td>0.6</td>
+              <td>0.32</td>
+              <td>0.0</td>
+              <td>0.4</td>
+              <td>0.47</td>
+            </tr>
+            <tr>
+              <td>&pi;<sub>0.5</sub></td>
+              <td>0.0</td>
+              <td>1.0</td>
+              <td>N/A</td>
+              <td>0.0</td>
+              <td>1.0</td>
+              <td>N/A</td>
+              <td>0.0</td>
+              <td>1.0</td>
+              <td>N/A</td>
+            </tr>
+            <tr>
+              <td>NaVILA</td>
+              <td>0.2</td>
+              <td>1.0</td>
+              <td>N/A</td>
+              <td>0.0</td>
+              <td>0.8</td>
+              <td>0.35</td>
+              <td>0.0</td>
+              <td>0.4</td>
+              <td>0.31</td>
+            </tr>
+            <tr>
+              <td class="vega-row">VEGA</td>
+              <td class="vega-row">1.0</td>
+              <td class="vega-row">0.2</td>
+              <td class="vega-row">0.93</td>
+              <td class="vega-row">0.6</td>
+              <td class="vega-row">0.2</td>
+              <td class="vega-row">0.56</td>
+              <td class="vega-row">1.0</td>
+              <td class="vega-row">0.0</td>
+              <td class="vega-row">0.94</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="media-caption">
+        Real-world results over five trials per scenario. Succ. is success rate, Coll. is average collisions, and Cl. is
+        obstacle clearance.
+      </p>
+    </div>
+  </section>
+
+  <section class="section soft-band">
+    <div class="container is-max-widescreen">
+      <div class="two-column">
+        <div>
+          <div class="section-eyebrow">Deployment</div>
+          <h2 class="section-title">A modular ROS 2 execution stack.</h2>
+          <p class="section-lead">
+            During real-world execution, a model runner asynchronously predicts short-horizon waypoint sequences, a path
+            manager maintains the active trajectory, and a low-level planner tracks the current waypoint with velocity
+            commands.
+          </p>
+          <div class="callout-list">
+            <div class="callout">
+              <strong>Model runner</strong>
+              <span>Receives RGB observations, odometry, and goal conditioning, then publishes predicted local waypoints.</span>
+            </div>
+            <div class="callout">
+              <strong>Path manager</strong>
+              <span>Keeps the latest valid path active, transforms waypoints consistently, and removes waypoints that have already been reached.</span>
+            </div>
+            <div class="callout">
+              <strong>Planner</strong>
+              <span>Tracks the next waypoint and produces velocity commands for the robot.</span>
+            </div>
+          </div>
+        </div>
+        <div class="media-frame" style="margin-top: 0;">
+          <img src="./static/images/vega/deployment_arch.png" alt="VEGA ROS 2 deployment architecture">
+          <p class="media-caption">
+            ROS 2-based deployment architecture used for real-world execution on the Vision 60 robot.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container is-max-desktop">
+      <div class="section-eyebrow">Abstract</div>
+      <h2 class="section-title">Learning obstacle-aware navigation from video-derived geometric supervision.</h2>
+      <div class="content has-text-justified">
+        <p class="abstract-text">
+          We introduce <strong>VEGA</strong>, an approach for training navigation Vision-Language-Action (VLA) models
+          from unlabeled egocentric navigation videos. Internet-scale egocentric videos provide a scalable source of
+          navigation-relevant visual observations, capturing cluttered scenes, close-range obstacles, and natural human
+          motion through real-world spaces. However, these videos are not directly usable for policy learning because
+          they do not provide obstacle-aware trajectories conditioned on explicit navigation goals in the robot's
+          coordinate frame. VEGA addresses this gap by reconstructing local scene geometry from monocular video, sampling
+          navigation goals represented as text, image, or spatial waypoints, and generating obstacle-aware trajectories
+          using the constructed geometry. The resulting trajectory distribution is then used to train a flow-matching VLA
+          navigation policy. By using geometry exclusively during training, VEGA distills obstacle-aware planning
+          directly into a vision-based policy.
+        </p>
+        <p class="abstract-text">
+          We also introduce <strong>VEGA-Bench</strong>, a benchmark containing 250k scenes and approximately 5 million
+          navigation goals paired with scene geometry, designed to evaluate goal progress, collision avoidance, and
+          obstacle clearance of VLAs. Our evaluation shows that VEGA achieves competitive goal progress while reducing
+          collisions by 33.0% and improving obstacle clearance by 17.9% over the strongest baseline on VEGA-Bench, while
+          improving success by at least 150.0%, reducing collisions by at least 66.7%, and improving obstacle clearance
+          by at least 60.0% in real-world trials. Ultimately, we demonstrate that video-derived geometric supervision
+          provides a scalable and effective signal for training obstacle-aware navigation VLAs.
+        </p>
+      </div>
+
+      <div class="release-note">
+        The code, trained model weights, dataset, and VEGA-Bench evaluation suite will be released at publication.
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="content has-text-centered">
+        <p>
+          Page template adapted from
+          <a href="https://nerfies.github.io/"><span class="dnerf">Nerfies</span></a>,
+          <a href="https://omniretarget.github.io/">OmniRetarget</a>, and
+          <a href="https://beyondmimic.github.io/">BeyondMimic</a>.
+        </p>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>
