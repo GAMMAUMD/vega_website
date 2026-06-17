@@ -360,6 +360,24 @@
       line-height: 1.7;
     }
 
+    .abstract-panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--green);
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(16, 24, 32, 0.08);
+      margin-top: 1.75rem;
+      padding: 1.5rem 1.65rem;
+    }
+
+    .abstract-panel .abstract-text {
+      font-size: 1.06rem;
+    }
+
+    .abstract-panel .abstract-text:last-child {
+      margin-bottom: 0;
+    }
+
     .footer {
       background: #fff;
       border-top: 1px solid var(--line);
@@ -484,14 +502,31 @@
 
   <section class="section soft-band">
     <div class="container is-max-widescreen">
-      <div class="section-eyebrow">Core Idea</div>
-      <h2 class="section-title">Use geometry as a training-time teacher for navigation VLAs.</h2>
-      <p class="section-lead">
-        Internet-scale egocentric videos capture cluttered scenes, close-range obstacles, and natural motion through real
-        spaces, but they do not provide robot-frame actions or explicit goal-conditioned paths. VEGA reconstructs local
-        geometry, samples navigation goals, generates obstacle-aware trajectories, and distills that behavior into a
-        vision-based flow-matching policy.
-      </p>
+      <div class="section-eyebrow">Abstract</div>
+      <h2 class="section-title">Learning obstacle-aware navigation from video-derived geometric supervision.</h2>
+      <div class="abstract-panel content has-text-justified">
+        <p class="abstract-text">
+          We introduce <strong>VEGA</strong>, an approach for training navigation Vision-Language-Action (VLA) models
+          from unlabeled egocentric navigation videos. Internet-scale egocentric videos provide a scalable source of
+          navigation-relevant visual observations, capturing cluttered scenes, close-range obstacles, and natural human
+          motion through real-world spaces. However, these videos are not directly usable for policy learning because
+          they do not provide obstacle-aware trajectories conditioned on explicit navigation goals in the robot's
+          coordinate frame. VEGA addresses this gap by reconstructing local scene geometry from monocular video, sampling
+          navigation goals represented as text, image, or spatial waypoints, and generating obstacle-aware trajectories
+          using the constructed geometry. The resulting trajectory distribution is then used to train a flow-matching VLA
+          navigation policy. By using geometry exclusively during training, VEGA distills obstacle-aware planning
+          directly into a vision-based policy.
+        </p>
+        <p class="abstract-text">
+          We also introduce <strong>VEGA-Bench</strong>, a benchmark containing 250k scenes and approximately 5 million
+          navigation goals paired with scene geometry, designed to evaluate goal progress, collision avoidance, and
+          obstacle clearance of VLAs. Our evaluation shows that VEGA achieves competitive goal progress while reducing
+          collisions by 33.0% and improving obstacle clearance by 17.9% over the strongest baseline on VEGA-Bench, while
+          improving success by at least 150.0%, reducing collisions by at least 66.7%, and improving obstacle clearance
+          by at least 60.0% in real-world trials. Ultimately, we demonstrate that video-derived geometric supervision
+          provides a scalable and effective signal for training obstacle-aware navigation VLAs.
+        </p>
+      </div>
 
       <div class="feature-grid">
         <div class="feature-card">
@@ -730,69 +765,30 @@
     </div>
   </section>
 
-  <section class="section soft-band">
-    <div class="container is-max-widescreen">
-      <div class="two-column">
-        <div>
-          <div class="section-eyebrow">Deployment</div>
-          <h2 class="section-title">A modular ROS 2 execution stack.</h2>
-          <p class="section-lead">
-            During real-world execution, a model runner asynchronously predicts short-horizon waypoint sequences, a path
-            manager maintains the active trajectory, and a low-level planner tracks the current waypoint with velocity
-            commands.
-          </p>
-          <div class="callout-list">
-            <div class="callout">
-              <strong>Model runner</strong>
-              <span>Receives RGB observations, odometry, and goal conditioning, then publishes predicted local waypoints.</span>
-            </div>
-            <div class="callout">
-              <strong>Path manager</strong>
-              <span>Keeps the latest valid path active, transforms waypoints consistently, and removes waypoints that have already been reached.</span>
-            </div>
-            <div class="callout">
-              <strong>Planner</strong>
-              <span>Tracks the next waypoint and produces velocity commands for the robot.</span>
-            </div>
-          </div>
-        </div>
-        <div class="media-frame" style="margin-top: 0;">
-          <img src="./static/images/vega/deployment_arch.png" alt="VEGA ROS 2 deployment architecture">
-          <p class="media-caption">
-            ROS 2-based deployment architecture used for real-world execution on the Vision 60 robot.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <section class="section">
     <div class="container is-max-desktop">
-      <div class="section-eyebrow">Abstract</div>
-      <h2 class="section-title">Learning obstacle-aware navigation from video-derived geometric supervision.</h2>
+      <!--
+      <div class="section-eyebrow">Why VLA?</div>
+      <h2 class="section-title">A scalable complement to terrain-specialized autonomy systems.</h2>
       <div class="content has-text-justified">
         <p class="abstract-text">
-          We introduce <strong>VEGA</strong>, an approach for training navigation Vision-Language-Action (VLA) models
-          from unlabeled egocentric navigation videos. Internet-scale egocentric videos provide a scalable source of
-          navigation-relevant visual observations, capturing cluttered scenes, close-range obstacles, and natural human
-          motion through real-world spaces. However, these videos are not directly usable for policy learning because
-          they do not provide obstacle-aware trajectories conditioned on explicit navigation goals in the robot's
-          coordinate frame. VEGA addresses this gap by reconstructing local scene geometry from monocular video, sampling
-          navigation goals represented as text, image, or spatial waypoints, and generating obstacle-aware trajectories
-          using the constructed geometry. The resulting trajectory distribution is then used to train a flow-matching VLA
-          navigation policy. By using geometry exclusively during training, VEGA distills obstacle-aware planning
-          directly into a vision-based policy.
+          Dense vegetation and complex off-road terrain remain important target settings for autonomy. Prior systems
+          such as VERN and Cross-GAIT are valuable because they directly model terrain interaction, traversability, and
+          robot-specific mobility constraints. VEGA is not meant to replace those mechanisms. Its benefit is a different
+          form of scaling: it converts large, action-free egocentric video collections into goal-conditioned,
+          obstacle-aware trajectory supervision, allowing the policy to learn from visual experience far beyond what can
+          be collected with a single robot platform.
         </p>
         <p class="abstract-text">
-          We also introduce <strong>VEGA-Bench</strong>, a benchmark containing 250k scenes and approximately 5 million
-          navigation goals paired with scene geometry, designed to evaluate goal progress, collision avoidance, and
-          obstacle clearance of VLAs. Our evaluation shows that VEGA achieves competitive goal progress while reducing
-          collisions by 33.0% and improving obstacle clearance by 17.9% over the strongest baseline on VEGA-Bench, while
-          improving success by at least 150.0%, reducing collisions by at least 66.7%, and improving obstacle clearance
-          by at least 60.0% in real-world trials. Ultimately, we demonstrate that video-derived geometric supervision
-          provides a scalable and effective signal for training obstacle-aware navigation VLAs.
+          Compared with VLM-style navigation systems that primarily reason over language and images, VEGA trains a
+          continuous action-producing policy that is supervised by geometry-derived trajectories. This gives the model a
+          stronger signal for clearance, collision avoidance, and local motion. For vegetation-heavy or highly
+          deformable terrain, the same recipe can be extended with UMD and Graces Quarter data, additional
+          traversability labels, and terrain-aware costs from prior off-road systems, making VEGA a bridge between
+          internet-scale visual pretraining and the grounded terrain reasoning needed for field autonomy.
         </p>
       </div>
+      -->
 
       <div class="release-note">
         The code, trained model weights, dataset, and VEGA-Bench evaluation suite will be released at publication.
