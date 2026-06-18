@@ -767,28 +767,22 @@
 
   <section class="section">
     <div class="container is-max-desktop">
-      <!--
-      <div class="section-eyebrow">Why VLA?</div>
-      <h2 class="section-title">A scalable complement to terrain-specialized autonomy systems.</h2>
+      <div class="section-eyebrow">Why VEGA?</div>
+      <h2 class="section-title">Scalable goal-conditioned supervision from action-free egocentric video.</h2>
       <div class="content has-text-justified">
         <p class="abstract-text">
-          Dense vegetation and complex off-road terrain remain important target settings for autonomy. Prior systems
-          such as VERN and Cross-GAIT are valuable because they directly model terrain interaction, traversability, and
-          robot-specific mobility constraints. VEGA is not meant to replace those mechanisms. Its benefit is a different
-          form of scaling: it converts large, action-free egocentric video collections into goal-conditioned,
-          obstacle-aware trajectory supervision, allowing the policy to learn from visual experience far beyond what can
-          be collected with a single robot platform.
+          VEGA's unique benefit is a scalable way to convert action-free egocentric navigation videos into
+          goal-conditioned, obstacle-aware trajectory supervision for navigation VLAs. Instead of requiring robot
+          demonstrations, teleoperation labels, or explicit action annotations, VEGA reconstructs local geometry from
+          ordinary first-person video and uses it to generate training trajectories toward semantic and multimodal goals.
         </p>
         <p class="abstract-text">
-          Compared with VLM-style navigation systems that primarily reason over language and images, VEGA trains a
-          continuous action-producing policy that is supervised by geometry-derived trajectories. This gives the model a
-          stronger signal for clearance, collision avoidance, and local motion. For vegetation-heavy or highly
-          deformable terrain, the same recipe can be extended with UMD and Graces Quarter data, additional
-          traversability labels, and terrain-aware costs from prior off-road systems, making VEGA a bridge between
-          internet-scale visual pretraining and the grounded terrain reasoning needed for field autonomy.
+          This supervision connects semantic goal understanding with geometric navigation behavior: the same scene can
+          produce different trajectories for text goals, image-region goals, and waypoint goals, while ESDF-based
+          planning provides collision avoidance and obstacle-clearance signals during training. At deployment, the
+          learned policy predicts local waypoint trajectories directly from RGB observations and a goal specification.
         </p>
       </div>
-      -->
 
       <div class="release-note">
         The code, trained model weights, dataset, and VEGA-Bench evaluation suite will be released at publication.
