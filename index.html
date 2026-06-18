@@ -110,6 +110,13 @@
       margin-top: 1.6rem;
     }
 
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.75rem;
+    }
+
     .hero-pill {
       background: rgba(255, 255, 255, 0.14);
       border: 1px solid rgba(255, 255, 255, 0.32);
@@ -354,6 +361,17 @@
       color: #fff;
     }
 
+    .hero-links .button.is-vega {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .hero-links .button.is-vega:hover {
+      background: #d7efe4;
+      color: var(--ink);
+    }
+
     .abstract-text {
       color: #2b333b;
       font-size: 1rem;
@@ -433,6 +451,20 @@
           VEGA turns unlabeled first-person navigation videos into multimodal, obstacle-aware trajectory supervision for
           goal-conditioned mobile robot navigation.
         </p>
+        <div class="hero-links">
+          <span class="link-block">
+            <a href="https://arxiv.org/abs/2606.18426" class="external-link button is-normal is-rounded is-vega">
+              <span class="icon"><i class="ai ai-arxiv"></i></span>
+              <span>Paper</span>
+            </a>
+          </span>
+          <span class="link-block">
+            <a href="./static/videos/VEGA_web.mp4" class="external-link button is-normal is-rounded is-vega">
+              <span class="icon"><i class="fas fa-play"></i></span>
+              <span>Video</span>
+            </a>
+          </span>
+        </div>
         <div class="hero-pills">
           <span class="hero-pill">Action-free video supervision</span>
           <span class="hero-pill">Text, image, and waypoint goals</span>
@@ -475,16 +507,8 @@
           <p class="section-lead">
             The supplementary video contains the project overview and qualitative robot navigation results.
           </p>
-          <div class="publication-links">
-            <span class="link-block">
-              <a href="./static/videos/VEGA_web.mp4" class="external-link button is-normal is-rounded is-vega">
-                <span class="icon"><i class="fas fa-play"></i></span>
-                <span>Open Video</span>
-              </a>
-            </span>
-          </div>
           <div class="release-note">
-            Release links will be added at publication.
+            Code, trained model weights, dataset, and VEGA-Bench links will be added at publication.
           </div>
         </div>
         <div class="media-frame" style="margin-top: 0;">
